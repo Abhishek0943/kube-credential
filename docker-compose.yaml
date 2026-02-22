@@ -1,0 +1,43 @@
+services:
+  mongodb:
+    image: mongo:7
+    container_name: kube-cred-mongo
+    ports:
+      - "27017:27017"
+    restart: unless-stopped
+
+  issuance:
+    build: ./services/issuance
+    container_name: kube-cred-issuance
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - MONGO_URI=mongodb://mongodb:27017/kube_credential
+      - WORKER_ID=worker-1
+    depends_on:
+      - mongodb
+    restart: unless-stopped
+
+  verification:
+    build: ./services/verification
+    container_name: kube-cred-verification
+    ports:
+      - "3002:3002"
+    environment:
+      - PORT=3002
+      - MONGO_URI=mongodb://mongodb:27017/kube_credential
+      - WORKER_ID=worker-2
+    depends_on:
+      - mongodb
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: kube-cred-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - issuance
+      - verification
+    restart: unless-stopped
